@@ -1,0 +1,32 @@
+{
+  "rscript": "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe",
+  "old_data": "../IMGF/data",
+  "code_integrao_source": "C:/Users/Lenovo/Downloads/code_integrao.R (1).R",
+  "output_profile": "screening",
+  "figure_formats": ["png"],
+  "simulation": {
+    "n": 500,
+    "clusters": 15,
+    "cluster_design": "imbalanced",
+    "cluster_proportions": [0.10, 0.08, 0.04, 0.03, 0.12, 0.03, 0.10, 0.03, 0.05, 0.02, 0.10, 0.20, 0.03, 0.02, 0.05],
+    "delta": 0.8,
+    "p_dmp": 0.1,
+    "seed": 20260929
+  },
+  "seed": 42,
+  "iterations": 5,
+  "fusion_knn": 20,
+  "dm_components": 3,
+  "network_visualization": {
+    "scenarios": ["mRNA_complete", "Protein_complete", "Methyl_complete", "all_missing"],
+    "ratios": [0.6, 0.7, 0.8],
+    "top_k": 3
+  },
+  "kmeans_n_init": 50,
+  "ratios": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+  "scenarios": ["mRNA_complete", "Protein_complete", "Methyl_complete", "all_missing"],
+  "methods": ["IMGF", "IntegrAO", "NEMO", "MSNE"],
+  "integrao_epochs": 1000,
+  "threads": 2,
+  "msne": {"k": 20, "num_walks": 40, "walk_length": 18, "embed_size": 60, "window_size": 10}
+}

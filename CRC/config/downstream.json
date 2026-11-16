@@ -1,0 +1,48 @@
+{
+  "cohort": "CRC",
+  "expected_clusters": 4,
+  "seed": 42,
+  "modalities": ["mRNA", "Methylation", "miRNA"],
+  "inputs": {
+    "predictions": "CRC/results/predictions.csv",
+    "reference_classes": "CRC/data/reference_classes.csv",
+    "omics": {
+      "mRNA": "CRC/data/processed/mRNA.tsv.gz",
+      "Methylation": "CRC/data/processed/Methylation.tsv.gz",
+      "miRNA": "CRC/data/processed/miRNA.tsv.gz"
+    }
+  },
+  "reference": {
+    "name": "CMS",
+    "levels": ["CMS1", "CMS2", "CMS3", "CMS4"]
+  },
+  "classifiers": {
+    "rscript": "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe",
+    "top_variable_features": 2000,
+    "dm_components": 3,
+    "train_fraction": 0.7,
+    "models": ["RF", "SVM", "XGBoost", "MLP", "KNN"],
+    "rf_trees": 500,
+    "xgb_rounds": 100,
+    "mlp_hidden": 10,
+    "mlp_max_iter": 1000,
+    "knn_neighbors": 5
+  },
+  "external_validation": {
+    "selected_classifier": "XGBoost",
+    "external_feature_set": "mRNA",
+    "rdata": "D:/integrAO/vs/CRC_GSE39582.raw.RData",
+    "top_variable_features": 2000,
+    "dm_components": 3,
+    "standardization": "cohort_zscore",
+    "minimum_common_features": 100,
+    "os_truncate_months": 240
+  },
+  "output": {
+    "data_dir": "CRC/data",
+    "results_dir": "CRC/results/downstream",
+    "figures_dir": "CRC/figures/downstream",
+    "logs_dir": "CRC/logs",
+    "reports_dir": "CRC/reports"
+  }
+}

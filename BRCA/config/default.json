@@ -1,0 +1,48 @@
+{
+  "cohort": "BRCA",
+  "source": {
+    "rdata": "D:/Mysoftware/R/data/BRCA1.RData",
+    "objects": {
+      "mRNA": "mydatGE",
+      "Methylation": "mydatME",
+      "miRNA": "mydatMI"
+    },
+    "clinical_object": "survival",
+    "reference_labels": "D:/integrAO/vs/BRCA/brca_labels.csv"
+  },
+  "modalities": [
+    "mRNA",
+    "Methylation",
+    "miRNA"
+  ],
+  "top_variable_features": 2000,
+  "scenario": "all_missing",
+  "overlap_ratio": 0.6,
+  "clusters": 5,
+  "seed": 42,
+  "iterations": 5,
+  "fusion_knn": 20,
+  "dm_components": 3,
+  "kmeans_n_init": 50,
+  "threads": 2,
+  "rscript": "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe",
+  "downstream_upstream": {
+    "imgf_dir": "BRCA/overlap_0.6/IMGF_k5",
+    "missingness": "BRCA/overlap_0.6/IMGF_k5/missingness.csv",
+    "overlap_ratio": 0.6
+  },
+  "survival": {
+    "time_column": "futime",
+    "event_column": "fustat",
+    "time_divisor": 30.44,
+    "time_unit": "months"
+  },
+  "functional_heatmaps": {
+    "enabled": true,
+    "strict": true,
+    "threads": 1,
+    "expression_modality": "mRNA",
+    "gene_sets": "D:/integrAO/vs/BRCA/genesets.gmt"
+  },
+  "fixed_predictions": "BRCA/overlap_0.6/IMGF_k5/predictions.csv"
+}

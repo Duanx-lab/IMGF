@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-16",
+  "source_files_exported": 72,
+  "python_executable_ast_unchanged_files": 32,
+  "python_files_with_report_text_translation_only": [
+    "src/crc_downstream.py",
+    "run_external_classifier_survival_comparison.py"
+  ],
+  "r_parse_unchanged_files": 18,
+  "configuration_files_unchanged": 10,
+  "vendor_files_unchanged": 10,
+  "original_source_files_unchanged": true,
+  "python_regression_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "r_kernel_regression": "passed",
+  "cohort_command_dry_runs": [
+    "BRCA --stage all",
+    "CRC --stage all"
+  ],
+  "path_configuration_preview_and_write": "passed in a separate copy",
+  "full_analysis_rerun": false,
+  "fresh_environment_install_tested": false,
+  "scientific_parameters_changed": false,
+  "clinical_data_included": false,
+  "documentation_changes": "Comments removed and narrative docstrings shortened; generated report text and the CRC selection-report filename are in English. CLI help using __doc__ is shorter.",
+  "runtime_paths": "Original paths retained; use the path configuration helper for another machine."
+}

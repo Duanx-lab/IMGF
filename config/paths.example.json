@@ -1,0 +1,17 @@
+{
+  "BRCA1.RData": "data/raw/BRCA1.RData",
+  "brca_labels.csv": "data/raw/brca_labels.csv",
+  "brca_clin_all.csv": "data/raw/brca_clin_all.csv",
+  "metabric_exp.RData": "data/raw/metabric_exp.RData",
+  "CRC_GSE39582.raw.RData": "data/raw/CRC_GSE39582.raw.RData",
+  "crc_mRNA.csv": "CRC/data/raw/crc_mRNA.csv",
+  "crc_methyl.csv": "CRC/data/raw/crc_methyl.csv",
+  "crc_miRNA.csv": "CRC/data/raw/crc_miRNA.csv",
+  "crc_survival.csv": "CRC/data/raw/crc_survival.csv",
+  "BRCA/genesets.gmt": "BRCA/data/genesets.gmt",
+  "CRC/genesets.gmt": "CRC/data/genesets.gmt",
+  "code_integrao.R (1).R": "data/reference/code_integrao.R",
+  "../IMGF/data": "data/legacy",
+  "../IntegrAO/data/omics": "data/official",
+  "R/data": "data/pancancer"
+}

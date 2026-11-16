@@ -1,0 +1,80 @@
+{
+  "reference": "Original CRC figures; adapt BRCA to this existing format without redesigning CRC",
+  "family": "Arial",
+  "base_pt": 13,
+  "axis_text_pt": 12,
+  "axis_title_pt": 14,
+  "legend_text_pt": 12,
+  "legend_title_pt": 13,
+  "survival": {
+    "legend_text_pt": 12.5,
+    "p_text_mm": 4.1,
+    "risk_text_mm": 4.2,
+    "renderer": "MOSD::plot.KM plus the existing CRC risk-table layout",
+    "risk_panel_ratio": 0.4,
+    "risk_row_labels": "colour strips matching CRC"
+  },
+  "contingency": {
+    "axis_text_pt": 13,
+    "count_text_mm": 5
+  },
+  "sankey": {
+    "cluster_label_pt": 18.25,
+    "reference_label_pt": 19
+  },
+  "umap": {
+    "axis_title_pt": 12,
+    "legend_text_pt": 10.5,
+    "legend_position": "right; Sample membership above IMGF cluster"
+  },
+  "mutation": {
+    "body_pt": 12,
+    "heading_pt": 13
+  },
+  "pathways": {
+    "body_pt": 9.6,
+    "heading_pt": 10.8
+  },
+  "classifier_facet_pt": 13,
+  "classifiers": {
+    "base_pt": 13,
+    "axis_text_pt": 13,
+    "axis_title_pt": 14,
+    "legend_text_pt": 12,
+    "title_pt": 16,
+    "legend_columns": 4,
+    "legend_position": "above the panels, outside the data area"
+  },
+  "pages": {
+    "survival": {
+      "width_mm": 185.84315694444442,
+      "height_mm": 137.58315694444443,
+      "reference": "09_CRC_survival_overlap07_K4.pdf"
+    },
+    "contingency": {
+      "width_mm": 180.4029708333333,
+      "height_mm": 124.88315694444444,
+      "reference": "11_CRC_CMS_heatmap.pdf"
+    },
+    "sankey": {
+      "width_mm": 262.04315694444443,
+      "height_mm": 160.44315694444447,
+      "reference": "12_CRC_CMS_sankey.pdf"
+    },
+    "umap": {
+      "width_mm": 165.54072527777777,
+      "height_mm": 118.74425916666665,
+      "reference": "original CRC UMAP with right-hand Sample membership and IMGF cluster legends"
+    },
+    "pathways": {
+      "width_mm": 144,
+      "height_mm": 190
+    },
+    "classifiers": {
+      "width_mm": 307.76315694444446,
+      "height_mm": 333.16315694444444,
+      "reference": "original CRC classifier_metrics.pdf"
+    }
+  },
+  "display_contract": "Preserve original CRC PDFs. BRCA adopts the original CRC layout, not a new shared design."
+}

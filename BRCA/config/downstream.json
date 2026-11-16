@@ -1,0 +1,99 @@
+{
+  "cohort": "BRCA",
+  "expected_clusters": 5,
+  "seed": 42,
+  "modalities": [
+    "mRNA",
+    "Methylation",
+    "miRNA"
+  ],
+  "inputs": {
+    "predictions": "BRCA/results/predictions.csv",
+    "brca_rdata": {
+      "file": "D:/Mysoftware/R/data/BRCA1.RData",
+      "omics_objects": {
+        "mRNA": "mydatGE",
+        "Methylation": "mydatME",
+        "miRNA": "mydatMI"
+      },
+      "clinical_object": "survival"
+    }
+  },
+  "pam50": {
+    "clinical_file": "D:/integrAO/vs/brca_clin_all.csv",
+    "source_column": "data_source",
+    "source_value": "TCGA",
+    "sample_column": "sample_ID",
+    "label_column": "pam50"
+  },
+  "mutation": {
+    "file": "BRCA/data/somatic_mutations.csv",
+    "strict": true,
+    "columns": {
+      "sample": "Tumor_Sample_Barcode",
+      "gene": "Hugo_Symbol",
+      "variant_class": "Variant_Classification"
+    },
+    "genes": [
+      "PIK3CA",
+      "TP53",
+      "TTN",
+      "CDH1",
+      "GATA3",
+      "MAP3K1"
+    ]
+  },
+  "classifiers": {
+    "rscript": "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe",
+    "top_variable_features": 2000,
+    "dm_components": 3,
+    "train_samples": 400,
+    "models": [
+      "RF",
+      "SVM",
+      "XGBoost",
+      "MLP",
+      "KNN"
+    ],
+    "rf_trees": 500,
+    "xgb_rounds": 100,
+    "mlp_hidden": 10,
+    "mlp_max_iter": 1000,
+    "knn_neighbors": 5
+  },
+  "external_validation": {
+    "training_modality": "mRNA",
+    "top_variable_features": 2000,
+    "dm_components": 3,
+    "standardization": "cohort_zscore",
+    "minimum_common_features": 100,
+    "expression_rdata": "D:/integrAO/vs/metabric_exp.RData",
+    "expression_object": "metabric_exp",
+    "clinical_file": "D:/integrAO/vs/brca_clin_all.csv",
+    "source_column": "data_source",
+    "source_value": "metabric",
+    "sample_column": "sample_ID",
+    "pam50_column": "pam50",
+    "dfs_time_column": "dfs_month",
+    "dfs_event_column": "dfs_event",
+    "sample_size": 500,
+    "dfs_truncate_months": 240,
+    "rf_trees": 500,
+    "classifier": "KNN",
+    "classifier_selection": {
+      "source": "BRCA/results/downstream/classifiers/classifier_metrics.csv",
+      "feature_combination": "mRNA",
+      "selection": "User selected KNN on 2026-11-10 after the five-classifier comparison; current mRNA Macro-F1 is highest for KNN",
+      "external_comparison": "analysis/brca_external_all_classifiers_overlap06_k5_20261110/classifier_survival_summary.csv",
+      "external_survival_comparison_is_exploratory": true,
+      "external_dfs_raw_p": 0.028268475536307982,
+      "external_dfs_holm_p_five_models": 0.1413423776815399
+    }
+  },
+  "output": {
+    "results_dir": "BRCA/results/downstream",
+    "figures_dir": "BRCA/figures/downstream",
+    "logs_dir": "BRCA/logs",
+    "reports_dir": "BRCA/reports"
+  }
+}

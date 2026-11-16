@@ -1,0 +1,4 @@
+-r requirements.txt
+torch==2.1.0
+torch-geometric==2.7.0
+snfpy==0.2.2

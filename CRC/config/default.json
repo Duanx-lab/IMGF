@@ -1,0 +1,41 @@
+{
+  "cohort": "CRC",
+  "source": {
+    "omics": {
+      "mRNA": "D:/integrAO/vs/CRC/crc_mRNA.csv",
+      "Methylation": "D:/integrAO/vs/CRC/crc_methyl.csv",
+      "miRNA": "D:/integrAO/vs/CRC/crc_miRNA.csv"
+    },
+    "clinical": "D:/integrAO/vs/CRC/crc_survival.csv",
+    "clinical_columns": {
+      "coad.clin....cms..": "CMS",
+      "coad.clin....time..": "futime",
+      "coad.clin....status..": "fustat"
+    }
+  },
+  "modalities": ["mRNA", "Methylation", "miRNA"],
+  "top_variable_features": 2000,
+  "scenario": "all_missing",
+  "overlap_ratio": 0.7,
+  "clusters": 4,
+  "seed": 42,
+  "iterations": 5,
+  "fusion_knn": 20,
+  "dm_components": 3,
+  "kmeans_n_init": 50,
+  "threads": 2,
+  "rscript": "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe",
+  "survival": {
+    "time_column": "futime",
+    "event_column": "fustat",
+    "time_divisor": 1.0,
+    "time_unit": "months"
+  },
+  "functional_heatmaps": {
+    "enabled": true,
+    "strict": true,
+    "threads": 1,
+    "expression_modality": "mRNA",
+    "gene_sets": "D:/integrAO/vs/CRC/genesets.gmt"
+  }
+}
