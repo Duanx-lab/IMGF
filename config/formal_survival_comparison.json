@@ -1,16 +1,47 @@
 {
-  "cohorts": ["ACC", "BRCA1", "CRC", "GBM", "CGGA_LGG", "HNSC"],
-  "methods": ["IMGF", "IntegrAO", "MSNE", "NEMO"],
-  "ratios": [0.4, 0.5, 0.6, 0.7],
-  "selected_k": {"ACC": 8, "BRCA1": 5, "CRC": 4, "GBM": 6, "CGGA_LGG": 5, "HNSC": 6},
-  "expected_patients": {"ACC": 79, "BRCA1": 628, "CRC": 297, "GBM": 273, "CGGA_LGG": 86, "HNSC": 228},
+  "cohorts": [
+    "ACC",
+    "BRCA1",
+    "CRC",
+    "GBM",
+    "CGGA_LGG",
+    "HNSC"
+  ],
+  "methods": [
+    "IMGF",
+    "IntegrAO",
+    "MSNE",
+    "NEMO"
+  ],
+  "ratios": [
+    0.4,
+    0.5,
+    0.6,
+    0.7
+  ],
+  "selected_k": {
+    "ACC": 8,
+    "BRCA1": 5,
+    "CRC": 4,
+    "GBM": 6,
+    "CGGA_LGG": 5,
+    "HNSC": 6
+  },
+  "expected_patients": {
+    "ACC": 79,
+    "BRCA1": 628,
+    "CRC": 297,
+    "GBM": 273,
+    "CGGA_LGG": 86,
+    "HNSC": 228
+  },
   "prepared_paths": {
-    "ACC": "pancancer_survival_comparison/prepared/ACC",
-    "BRCA1": "pancancer_survival_comparison/prepared/BRCA1",
-    "CRC": "pancancer_survival_comparison/pvalue_only_comparison_crc_self_id/prepared/CRC",
-    "GBM": "pancancer_survival_comparison/prepared/GBM",
+    "ACC": "formal_survival_comparison/prepared/ACC",
+    "BRCA1": "formal_survival_comparison/prepared/BRCA1",
+    "CRC": "formal_survival_comparison/prepared/CRC",
+    "GBM": "formal_survival_comparison/prepared/GBM",
     "CGGA_LGG": "formal_survival_comparison/prepared/CGGA_LGG",
-    "HNSC": "pancancer_survival_comparison/prepared/HNSC"
+    "HNSC": "formal_survival_comparison/prepared/HNSC"
   },
   "seed": 42,
   "iterations": 5,
@@ -19,10 +50,20 @@
   "kmeans_n_init": 50,
   "integrao_epochs": 1000,
   "threads": 2,
-  "msne": {"k": 20, "num_walks": 40, "walk_length": 18, "embed_size": 60, "window_size": 10},
+  "msne": {
+    "k": 20,
+    "num_walks": 40,
+    "walk_length": 18,
+    "embed_size": 60,
+    "window_size": 10
+  },
   "k_selection_overlap": 0.8,
-  "k_selection_range": [3, 8],
+  "k_selection_range": [
+    3,
+    8
+  ],
   "k_selection_note": "Reviewed overlap-0.8 local minima; BRCA1 and CRC fixed by request. K is frozen before survival evaluation.",
   "CGGA_source": "https://cgga.org.cn/download.jsp",
-  "CGGA_expected_deaths": 42
+  "CGGA_expected_deaths": 42,
+  "crc_config": "CRC/config/default.json"
 }

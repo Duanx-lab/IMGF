@@ -111,32 +111,6 @@ def association_metrics(table: pd.DataFrame, first: str, second: str) -> dict:
     }
 
 
-def run_plot_subprocess(task: str, directories: dict[str, Path]) -> None:
-    command = [
-        sys.executable, "-B", str(PROJECT_ROOT / "src" / "crc_downstream_plot.py"),
-        "--task", task,
-        "--results-dir", str(directories["results_dir"]),
-        "--figures-dir", str(directories["figures_dir"]),
-    ]
-    if task == "classifiers":
-
-        command = [
-            "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe", "--vanilla", "src/brca_formal_plot.R",
-            "--task", task, "--cohort", "CRC",
-            "--results-dir", str(directories["results_dir"].relative_to(PROJECT_ROOT)),
-            "--figures-dir", str(directories["figures_dir"].relative_to(PROJECT_ROOT)),
-            "--qa-dir", "CRC/reports/figure_QA",
-        ]
-    process = subprocess.run(
-        command, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8", errors="replace",
-    )
-    log = directories["logs_dir"] / f"downstream_plot_{task}.log"
-    log.write_text(process.stdout or "", encoding="utf-8")
-    if process.returncode:
-        raise RuntimeError(f"CRC {task} plotting failed; see {log}")
-
-
 def run_reference(config: dict, directories: dict[str, Path]) -> dict:
     output = directories["results_dir"] / "reference"
     output.mkdir(parents=True, exist_ok=True)
@@ -179,7 +153,7 @@ def run_reference(config: dict, directories: dict[str, Path]) -> dict:
         }
     )
     save_json(output / "association.json", metrics)
-    run_plot_subprocess("reference", directories)
+
     status = {"status": "success", **metrics}
     save_json(output / "status.json", status)
     return status
@@ -319,7 +293,7 @@ def run_classifiers(config: dict, directories: dict[str, Path]) -> dict:
         failure_rows, columns=["combination", "classifier", "error"]
     ).to_csv(output / "classifier_failures.csv", index=False)
     write_selection_instructions(metrics, directories)
-    run_plot_subprocess("classifiers", directories)
+
     status = {
         "status": "success" if not failure_rows else "partial",
         "successful_comparisons": int(len(metrics)),
@@ -352,7 +326,6 @@ def extract_gse39582(
     helper_source = (PROJECT_ROOT / "src" / "extract_crc_gse39582.R").read_text(
         encoding="utf-8"
     )
-
 
 
     staging_root = PROJECT_ROOT.parent / "tmp" / "crc_gse39582_external"
@@ -529,8 +502,6 @@ def run_external(config: dict, directories: dict[str, Path]) -> dict:
         },
     }
     save_json(output / "summary.json", summary)
-    if p_value is not None:
-        run_plot_subprocess("external", directories)
     save_json(output / "status.json", summary)
     return summary
 

@@ -79,20 +79,10 @@
     "sample_size": 500,
     "dfs_truncate_months": 240,
     "rf_trees": 500,
-    "classifier": "KNN",
-    "classifier_selection": {
-      "source": "BRCA/results/downstream/classifiers/classifier_metrics.csv",
-      "feature_combination": "mRNA",
-      "selection": "User selected KNN on 2026-11-10 after the five-classifier comparison; current mRNA Macro-F1 is highest for KNN",
-      "external_comparison": "analysis/brca_external_all_classifiers_overlap06_k5_20261110/classifier_survival_summary.csv",
-      "external_survival_comparison_is_exploratory": true,
-      "external_dfs_raw_p": 0.028268475536307982,
-      "external_dfs_holm_p_five_models": 0.1413423776815399
-    }
+    "classifier": "KNN"
   },
   "output": {
     "results_dir": "BRCA/results/downstream",
-    "figures_dir": "BRCA/figures/downstream",
     "logs_dir": "BRCA/logs",
     "reports_dir": "BRCA/reports"
   }

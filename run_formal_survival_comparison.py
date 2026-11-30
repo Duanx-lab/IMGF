@@ -1,4 +1,4 @@
-"""Run the adopted six-cohort survival comparison and export its line figure."""
+"""Run the adopted six-cohort survival comparison from local input data."""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import subprocess
+import sys
 
 import pandas as pd
 
@@ -46,11 +46,12 @@ def assemble(rows: list[dict], config: dict) -> tuple[pd.DataFrame, pd.DataFrame
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("pvalues", "assemble", "plot", "all"), default="all")
+    parser.add_argument("--stage", choices=("prepare", "pvalues", "assemble", "all"), default="all")
     parser.add_argument("--config", type=Path, default=ROOT / "config/formal_survival_comparison.json")
     parser.add_argument("--output-root", type=Path, default=ROOT / "formal_survival_comparison")
     parser.add_argument("--prepared-root", type=Path, help="Use <directory>/<cohort> instead of configured prepared paths.")
     parser.add_argument("--prepared-map", type=Path, help="JSON object mapping cohort names to prepared directories.")
+    parser.add_argument("--data-dir", type=Path, default=Path("D:/Mysoftware/R/data"))
     parser.add_argument("--rscript", type=Path, default=Path("D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe"))
     parser.add_argument("--dry-run", action="store_true", help="Describe the frozen protocol without fitting or writing results.")
     args = parser.parse_args()
@@ -68,7 +69,8 @@ def main() -> None:
                           "methods": METHODS, "tasks": 96, "prepared": {n: str(p) for n, p in prepared.items()},
                           "stage": args.stage, "model_fitting": False}, indent=2))
         return
-    import run_pancancer_survival_comparison as benchmark
+    sys.path.insert(0, str(ROOT / "src"))
+    import survival_comparison as benchmark
     settings = benchmark.build_parser().parse_args([])
     for name in ("seed", "iterations", "fusion_knn", "dm_components", "kmeans_n_init", "integrao_epochs", "threads"):
         setattr(settings, name, config[name])
@@ -78,6 +80,13 @@ def main() -> None:
     output = args.output_root.resolve()
     output.mkdir(parents=True, exist_ok=True)
     table_path = output / "method_comparison_logrank_pvalues.csv"
+    if args.stage in {"prepare", "all"}:
+        for cohort, directory in prepared.items():
+            if cohort == "CRC":
+                benchmark.prepare_crc(directory, ROOT / config["crc_config"])
+            else:
+                benchmark.prepare_cohort(args.data_dir / f"{cohort}.RData", directory, 2000,
+                                         settings.rscript, output / "logs" / f"prepare_{cohort}.log", False)
     if args.stage in {"pvalues", "all"}:
         inputs = {}
         for name, directory in prepared.items():
@@ -93,7 +102,7 @@ def main() -> None:
         code_hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                        for p in sorted((ROOT / "src").rglob("*")) if p.is_file() and p.suffix.lower() in {".py", ".r"}}
         code_hashes[Path(__file__).name] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-        code_hashes["run_pancancer_survival_comparison.py"] = hashlib.sha256((ROOT / "run_pancancer_survival_comparison.py").read_bytes()).hexdigest()
+
         manifest = {"protocol": config, "inputs": inputs, "code": code_hashes, "rscript": str(settings.rscript)}
         marker = output / "run_manifest.json"
         if marker.exists() and json.loads(marker.read_text(encoding="utf-8")) != manifest:
@@ -128,11 +137,6 @@ def main() -> None:
         long, wide = assemble(rows, config)
         long.to_csv(output / "logrank_results_long.csv", index=False)
         wide.to_csv(table_path, index=False)
-    if args.stage in {"plot", "all"}:
-        command = [str(settings.rscript), "--vanilla", "src/plot_formal_survival_comparison.R",
-                   benchmark.project_relative(table_path),
-                   benchmark.project_relative(output / "figures/six_cohort_survival_comparison.pdf")]
-        subprocess.run(command, cwd=ROOT, check=True)
     print(f"Results: {output}")
 
 

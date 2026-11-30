@@ -21,7 +21,6 @@ if (!is.finite(k_min) || !is.finite(k_max) || k_min < 2L || k_max <= k_min) {
 if (!is.na(reference_k) && reference_k < 2L) {
   stop("reference_k must be at least 2 or NA")
 }
-if (!requireNamespace("ggplot2", quietly = TRUE)) stop("R package ggplot2 is required")
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 connection <- gzfile(graph_path, open = "rt")
@@ -102,47 +101,6 @@ selection <- data.frame(
   stringsAsFactors = FALSE
 )
 write.csv(selection, file.path(output_dir, "k_selection.csv"), row.names = FALSE)
-
-plot_object <- ggplot2::ggplot(scores, ggplot2::aes(k, separation_cost)) +
-  ggplot2::geom_line(color = "steelblue", linewidth = 0.9) +
-  ggplot2::geom_point(color = "steelblue", size = 1.8) +
-  ggplot2::geom_point(
-    data = scores[scores$is_local_minimum, , drop = FALSE],
-    color = "#F28E2B", size = 3
-  ) +
-  ggplot2::geom_point(
-    data = scores[scores$selected, , drop = FALSE],
-    color = "#D62728", size = 3.5
-  ) +
-  ggplot2::annotate(
-    "text", x = selected_k, y = scores$separation_cost[selected_row],
-    label = paste0("Suggested K = ", selected_k), color = "#D62728",
-    vjust = -0.8, size = 3.6
-  ) +
-  ggplot2::scale_x_continuous(breaks = candidate_k) +
-  ggplot2::labs(
-    title = paste(cohort, "cluster-number selection"),
-    subtitle = if (is.na(reference_k)) {
-      "Complete-data IMGF final second-affs graph; no reliable reference K"
-    } else {
-      paste0("Complete-data IMGF graph; reference K = ", reference_k,
-             " guides the choice among local minima")
-    },
-    x = "Number of clusters (K)", y = "Separation cost"
-  ) +
-  ggplot2::theme_classic(base_size = 11)
-
-if (!is.na(reference_k)) {
-  plot_object <- plot_object +
-    ggplot2::geom_vline(
-      xintercept = reference_k, linetype = "dashed", color = "#59A14F", linewidth = 0.7
-    )
-}
-
-ggplot2::ggsave(
-  file.path(output_dir, "k_selection_curve.pdf"), plot_object,
-  device = grDevices::pdf, width = 7.2, height = 5.2, bg = "white"
-)
 
 cat(sprintf(
   "[%s] suggested K = %d; score-only K = %d; reference K = %s; local minima = %s\n",

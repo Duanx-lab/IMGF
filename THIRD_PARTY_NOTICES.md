@@ -12,4 +12,4 @@
 
 `src/baselines_local.py` contains the project's local NEMO/MSNE implementations. They are not presented as unmodified official packages.
 
-InterSIM, MOSD and the packages listed in the dependency files are external dependencies, not bundled copies.
+InterSIM and the packages listed in the dependency files are external dependencies, not bundled copies.

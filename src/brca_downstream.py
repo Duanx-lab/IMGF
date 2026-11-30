@@ -6,17 +6,13 @@ from itertools import combinations
 from pathlib import Path
 import argparse
 import json
-import os
 import re
 import subprocess
-import sys
 import time
 import traceback
 
 import numpy as np
 import pandas as pd
-
-from figure_style import cluster_color, cluster_color_map
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -37,14 +33,6 @@ def save_json(path: str | Path, value: dict) -> None:
     )
 
 
-def _save_png_and_pdf(fig, output: str | Path) -> None:
-    """Save one downstream plot in both raster and vector formats."""
-    output = Path(output)
-    fig.savefig(output, dpi=300, bbox_inches="tight", facecolor="white")
-    fig.savefig(output.with_suffix(".pdf"), format="pdf",
-                bbox_inches="tight", facecolor="white")
-
-
 def normalize_tcga_sample_id(value: object) -> str:
     """Map a TCGA aliquot/barcode or an existing short ID to the cohort ID."""
     text = str(value).strip()
@@ -63,41 +51,12 @@ def make_directories(config: dict) -> dict[str, Path]:
     output = config["output"]
     directories = {
         "results": resolve_path(output["results_dir"]),
-        "figures": resolve_path(output["figures_dir"]),
         "logs": resolve_path(output["logs_dir"]),
         "reports": resolve_path(output["reports_dir"]),
     }
     for directory in directories.values():
         directory.mkdir(parents=True, exist_ok=True)
     return directories
-
-
-def run_plot_subprocess(task: str, directories: dict[str, Path]) -> None:
-    """Render figures in a clean process to avoid Windows native-library crashes."""
-    log_path = directories["logs"] / f"downstream_plot_{task}.log"
-    command = [
-        "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe", "--vanilla", "src/brca_formal_plot.R",
-        "--task", task,
-        "--results-dir", str(directories["results"].relative_to(PROJECT_ROOT)),
-        "--figures-dir", str(directories["figures"].relative_to(PROJECT_ROOT)),
-        "--qa-dir", str((directories["reports"] / "figure_QA").relative_to(PROJECT_ROOT)),
-    ]
-    environment = os.environ.copy()
-    environment.update({
-        "MPLCONFIGDIR": str(PROJECT_ROOT / "BRCA" / "cache" / "matplotlib"),
-        "OMP_NUM_THREADS": "1",
-        "MKL_NUM_THREADS": "1",
-        "OPENBLAS_NUM_THREADS": "1",
-    })
-    with log_path.open("w", encoding="utf-8") as log:
-        process = subprocess.run(
-            command, cwd=PROJECT_ROOT, stdout=log, stderr=subprocess.STDOUT,
-            env=environment,
-        )
-    if process.returncode:
-        raise RuntimeError(
-            f"{task} figure subprocess failed with code {process.returncode}; see {log_path}"
-        )
 
 
 def load_current_labels(config: dict) -> pd.DataFrame:
@@ -187,102 +146,12 @@ def _association_metrics(table: pd.DataFrame, first: str, second: str) -> dict:
     }
 
 
-def _plot_contingency(contingency: pd.DataFrame, output: Path,
-                      title: str = "BRCA IMGF clusters versus formal PAM50 labels") -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    fig, ax = plt.subplots(figsize=(7.0, 4.8), layout="constrained")
-    values = contingency.to_numpy(dtype=float)
-    image = ax.imshow(values, cmap="Blues", aspect="auto")
-    threshold = values.max(initial=0) * 0.55
-    for row in range(values.shape[0]):
-        for column in range(values.shape[1]):
-            value = int(values[row, column])
-            ax.text(
-                column, row, str(value), ha="center", va="center",
-                color="white" if value > threshold else "black", fontsize=9,
-            )
-    ax.set_xticks(range(len(contingency.columns)), contingency.columns, rotation=30, ha="right")
-    ax.set_yticks(range(len(contingency.index)), [f"Cluster {x}" for x in contingency.index])
-    ax.set_xlabel("PAM50 subtype")
-    ax.set_ylabel("Current BRCA IMGF cluster")
-    ax.set_title(title)
-    fig.colorbar(image, ax=ax, label="Patients", shrink=0.82)
-    _save_png_and_pdf(fig, output)
-    plt.close(fig)
-
-
-def _plot_sankey(contingency: pd.DataFrame, output: Path) -> None:
-    """Draw a dependency-free alluvial representation of the contingency table."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import Rectangle
-
-    values = contingency.to_numpy(dtype=float)
-    total = values.sum()
-    if total <= 0:
-        raise ValueError("Cannot draw a Sankey plot from an empty contingency table")
-    gap = 0.018
-    left_totals = values.sum(axis=1) / total
-    right_totals = values.sum(axis=0) / total
-
-    def blocks(totals: np.ndarray) -> list[tuple[float, float]]:
-        usable = 1.0 - gap * max(len(totals) - 1, 0)
-        scaled = totals / totals.sum() * usable
-        answer, cursor = [], 0.0
-        for height in scaled:
-            answer.append((cursor, cursor + height))
-            cursor += height + gap
-        return answer
-
-    left_blocks, right_blocks = blocks(left_totals), blocks(right_totals)
-    left_cursor = [start for start, _ in left_blocks]
-    right_cursor = [start for start, _ in right_blocks]
-    cluster_colors = [cluster_color("BRCA", value) for value in contingency.index]
-    pam_colors = plt.get_cmap("Set2")(np.linspace(0, 1, len(right_blocks)))
-    fig, ax = plt.subplots(figsize=(10.5, 6.5), layout="constrained")
-    x = np.linspace(0.18, 0.82, 160)
-    t = (x - x.min()) / (x.max() - x.min())
-    smooth = t * t * (3 - 2 * t)
-    left_usable = 1.0 - gap * max(len(left_totals) - 1, 0)
-    right_usable = 1.0 - gap * max(len(right_totals) - 1, 0)
-    for row in range(values.shape[0]):
-        for column in range(values.shape[1]):
-            if values[row, column] <= 0:
-                continue
-            left_height = values[row, column] / total * left_usable
-            right_height = values[row, column] / total * right_usable
-            y0_left, y1_left = left_cursor[row], left_cursor[row] + left_height
-            y0_right, y1_right = right_cursor[column], right_cursor[column] + right_height
-            lower = (1 - smooth) * y0_left + smooth * y0_right
-            upper = (1 - smooth) * y1_left + smooth * y1_right
-            ax.fill_between(x, lower, upper, color=cluster_colors[row], alpha=0.42, linewidth=0)
-            left_cursor[row], right_cursor[column] = y1_left, y1_right
-    for row, (start, end) in enumerate(left_blocks):
-        ax.add_patch(Rectangle((0.12, start), 0.06, end - start, color=cluster_colors[row]))
-        ax.text(0.11, (start + end) / 2, f"Cluster {contingency.index[row]}", ha="right", va="center")
-    for column, (start, end) in enumerate(right_blocks):
-        ax.add_patch(Rectangle((0.82, start), 0.06, end - start, color=pam_colors[column]))
-        ax.text(0.89, (start + end) / 2, str(contingency.columns[column]), ha="left", va="center")
-    ax.set_xlim(0, 1)
-    ax.set_ylim(-0.02, 1.02)
-    ax.axis("off")
-    ax.set_title("Patient flow from current BRCA IMGF clusters to PAM50 subtypes", pad=12)
-    _save_png_and_pdf(fig, output)
-    plt.close(fig)
-
-
 def run_pam50(config: dict, directories: dict[str, Path]) -> dict:
     predictions = load_current_labels(config)
     pam50 = _formal_pam50_table(config)
     joined = predictions.merge(pam50[["sample_id", "pam50"]], on="sample_id", how="left")
     output_dir = directories["results"] / "pam50"
-    figure_dir = directories["figures"] / "pam50"
     output_dir.mkdir(parents=True, exist_ok=True)
-    figure_dir.mkdir(parents=True, exist_ok=True)
     joined.to_csv(output_dir / "pam50_assignments.csv", index=False)
     joined.loc[joined["pam50"].isna(), ["sample_id", "cluster"]].to_csv(
         output_dir / "unmatched_patients.csv", index=False
@@ -295,7 +164,7 @@ def run_pam50(config: dict, directories: dict[str, Path]) -> dict:
     metrics = _association_metrics(valid, "cluster", "pam50")
     metrics["unmatched_patients"] = int(joined["pam50"].isna().sum())
     save_json(output_dir / "pam50_association.json", metrics)
-    run_plot_subprocess("pam50", directories)
+
     return {"status": "success", **metrics}
 
 
@@ -324,82 +193,10 @@ def _load_mutations(config: dict) -> pd.DataFrame:
     return output.dropna(subset=["sample_id", "gene"]).drop_duplicates()
 
 
-def _plot_oncoprint(matrix: pd.DataFrame, annotations: pd.DataFrame, output: Path) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import Normalize
-    from matplotlib.patches import Patch, Rectangle
-
-    mutation_classes = sorted({
-        item for value in matrix.to_numpy().ravel() if isinstance(value, str) and value
-        for item in value.split(";")
-    })
-    palette = plt.get_cmap("tab10")
-    mutation_colors = {
-        name: palette(index % 10) for index, name in enumerate(mutation_classes)
-    }
-    cluster_levels = sorted(annotations["cluster"].dropna().unique())
-    cluster_colors = cluster_color_map("BRCA", cluster_levels)
-    pam_palette = plt.get_cmap("Set2")
-    pam_colors = {value: pam_palette(index / max(len(PAM50_LEVELS) - 1, 1))
-                  for index, value in enumerate(PAM50_LEVELS)}
-    stages = sorted(annotations["pstage"].dropna().astype(str).unique())
-    stage_palette = plt.get_cmap("Pastel1")
-    stage_colors = {value: stage_palette(index / max(len(stages) - 1, 1))
-                    for index, value in enumerate(stages)}
-    ages = pd.to_numeric(annotations["age"], errors="coerce")
-    age_norm = Normalize(vmin=float(ages.min()), vmax=float(ages.max()))
-    age_cmap = plt.get_cmap("viridis")
-
-    rows = list(matrix.index) + ["IMGF cluster", "PAM50", "Pathological stage", "Age"]
-    n_samples, n_rows = len(matrix.columns), len(rows)
-    fig, ax = plt.subplots(figsize=(max(12, n_samples / 32), 6.2), layout="constrained")
-    for column, sample_id in enumerate(matrix.columns):
-        for row, gene in enumerate(matrix.index):
-            value = matrix.at[gene, sample_id]
-            ax.add_patch(Rectangle((column, row), 1, 1, facecolor="#f3f3f3", edgecolor="white", linewidth=0.1))
-            if isinstance(value, str) and value:
-                variants = value.split(";")
-                for part, variant in enumerate(variants):
-                    ax.add_patch(Rectangle(
-                        (column, row + part / len(variants)), 1, 1 / len(variants),
-                        facecolor=mutation_colors[variant], edgecolor="none",
-                    ))
-        base = len(matrix.index)
-        values_and_colors = [
-            (annotations.at[sample_id, "cluster"], cluster_colors),
-            (annotations.at[sample_id, "pam50"], pam_colors),
-            (str(annotations.at[sample_id, "pstage"]), stage_colors),
-        ]
-        for offset, (value, colors) in enumerate(values_and_colors):
-            color = colors.get(value, "#dddddd")
-            ax.add_patch(Rectangle((column, base + offset), 1, 1, facecolor=color, edgecolor="white", linewidth=0.1))
-        age = pd.to_numeric(pd.Series([annotations.at[sample_id, "age"]]), errors="coerce").iloc[0]
-        age_color = age_cmap(age_norm(age)) if np.isfinite(age) else "#dddddd"
-        ax.add_patch(Rectangle((column, base + 3), 1, 1, facecolor=age_color, edgecolor="white", linewidth=0.1))
-    ax.set_xlim(0, n_samples)
-    ax.set_ylim(n_rows, 0)
-    ax.set_yticks(np.arange(n_rows) + 0.5, rows)
-    ax.set_xticks([])
-    ax.set_title(
-        f"BRCA somatic mutation OncoPrint ordered by current IMGF "
-        f"K={len(cluster_levels)} clusters"
-    )
-    handles = [Patch(color=color, label=name) for name, color in mutation_colors.items()]
-    handles += [Patch(color=color, label=f"Cluster {name}") for name, color in cluster_colors.items()]
-    if handles:
-        ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False, fontsize=7)
-    _save_png_and_pdf(fig, output)
-    plt.close(fig)
-
-
 def run_mutation(config: dict, directories: dict[str, Path]) -> dict:
     settings = config["mutation"]
     output_dir = directories["results"] / "mutation"
-    figure_dir = directories["figures"] / "mutation"
     output_dir.mkdir(parents=True, exist_ok=True)
-    figure_dir.mkdir(parents=True, exist_ok=True)
     try:
         mutations = _load_mutations(config)
     except FileNotFoundError as error:
@@ -444,7 +241,7 @@ def run_mutation(config: dict, directories: dict[str, Path]) -> dict:
     frequencies = (matrix != "").sum(axis=1).rename("mutated_patients").to_frame()
     frequencies["frequency"] = frequencies["mutated_patients"] / len(matrix.columns)
     frequencies.to_csv(output_dir / "mutation_frequencies.csv")
-    run_plot_subprocess("mutation", directories)
+
     status = {
         "status": "success", "patients": int(len(matrix.columns)),
         "mutation_records": int(len(mutations)), "genes": genes,
@@ -626,42 +423,6 @@ def _classifier_predict(name: str, x_train: np.ndarray, y_train: np.ndarray,
     return model.predict(x_test)
 
 
-def _plot_classifier_metrics(metrics: pd.DataFrame, output: Path) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    classifiers = list(dict.fromkeys(metrics["classifier"]))
-    combinations_order = list(dict.fromkeys(metrics["combination"]))
-    measures = [
-        ("accuracy", "Accuracy"),
-        ("macro_f1", "Macro-F1"),
-        ("weighted_f1", "Weighted-F1"),
-    ]
-    fig, axes = plt.subplots(3, 1, figsize=(12, 13), layout="constrained")
-    width = 0.8 / len(combinations_order)
-    colors = plt.get_cmap("tab10")(np.linspace(0, 0.8, len(combinations_order)))
-    x = np.arange(len(classifiers))
-    for ax, (column, label) in zip(axes, measures):
-        for index, combination in enumerate(combinations_order):
-            subset = metrics.pivot(index="classifier", columns="combination", values=column)
-            values = [
-                subset.at[classifier, combination]
-                if classifier in subset.index and combination in subset.columns else np.nan
-                for classifier in classifiers
-            ]
-            ax.bar(x - 0.4 + width / 2 + index * width, values, width,
-                   label=combination, color=colors[index])
-        ax.set_xticks(x, classifiers)
-        ax.set_ylim(0, 1)
-        ax.set_ylabel(label)
-        ax.grid(axis="y", alpha=0.2)
-    axes[0].set_title("BRCA current IMGF labels: classifier comparison")
-    axes[0].legend(frameon=False, ncol=4, fontsize=8)
-    _save_png_and_pdf(fig, output)
-    plt.close(fig)
-
-
 def prepare_classifier_embeddings(config: dict, output_dir: Path) -> tuple[dict[str, pd.DataFrame], pd.Series]:
     settings = config["classifiers"]
     predictions = load_current_labels(config).set_index("sample_id")
@@ -688,9 +449,7 @@ def run_classifiers(config: dict, directories: dict[str, Path]) -> dict:
 
     settings = config["classifiers"]
     output_dir = directories["results"] / "classifiers"
-    figure_dir = directories["figures"] / "classifiers"
     output_dir.mkdir(parents=True, exist_ok=True)
-    figure_dir.mkdir(parents=True, exist_ok=True)
     embeddings, labels = prepare_classifier_embeddings(config, output_dir)
     sample_ids = labels.index.to_numpy()
     train_ids, test_ids = train_test_split(
@@ -708,7 +467,6 @@ def run_classifiers(config: dict, directories: dict[str, Path]) -> dict:
         for names in combinations(modality_names, size):
             feature_sets["+".join(names)] = pd.concat([embeddings[name] for name in names], axis=1)
     metric_rows, prediction_rows, failure_rows = [], [], []
-
 
 
     xgboost_stage_root = PROJECT_ROOT.parent / "brca_downstream_xgboost_stage"
@@ -750,7 +508,7 @@ def run_classifiers(config: dict, directories: dict[str, Path]) -> dict:
     pd.DataFrame(failure_rows, columns=["combination", "classifier", "error"]).to_csv(
         output_dir / "classifier_failures.csv", index=False
     )
-    run_plot_subprocess("classifiers", directories)
+
     status = {
         "status": "success" if not failure_rows else "partial",
         "successful_comparisons": int(len(metrics)),
@@ -771,31 +529,6 @@ def _read_r_object(path: Path, object_name: str) -> pd.DataFrame:
     frame.index = frame.index.astype(str)
     frame.columns = frame.columns.astype(str)
     return frame
-
-
-def _plot_external_survival(table: pd.DataFrame, p_value: float, output: Path) -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from lifelines import KaplanMeierFitter
-
-    clusters = sorted(table["predicted_cluster"].unique())
-    colors = [cluster_color("BRCA", cluster) for cluster in clusters]
-    fig, ax = plt.subplots(figsize=(7.3, 5.4), layout="constrained")
-    for color, cluster in zip(colors, clusters):
-        subset = table[table["predicted_cluster"] == cluster]
-        fitter = KaplanMeierFitter(label=f"Cluster {cluster} (n={len(subset)})")
-        fitter.fit(subset["dfs_month"], subset["dfs_event"])
-        fitter.plot_survival_function(ax=ax, ci_show=False, color=color, linewidth=2)
-    ax.set_xlabel("Disease-free survival (months)")
-    ax.set_ylabel("Survival probability")
-    ax.set_ylim(0, 1.03)
-    ax.set_title("METABRIC DFS by BRCA-trained IMGF cluster prediction")
-    ax.text(0.98, 0.97, f"Global log-rank p = {p_value:.3g}", transform=ax.transAxes,
-            ha="right", va="top", bbox={"facecolor": "white", "edgecolor": "#cccccc"})
-    ax.legend(frameon=False, fontsize=8)
-    _save_png_and_pdf(fig, output)
-    plt.close(fig)
 
 
 def fit_external_classifier(
@@ -884,9 +617,7 @@ def run_external_validation(config: dict, directories: dict[str, Path]) -> dict:
 
     settings = config["external_validation"]
     output_dir = directories["results"] / "external_validation"
-    figure_dir = directories["figures"] / "external_validation"
     output_dir.mkdir(parents=True, exist_ok=True)
-    figure_dir.mkdir(parents=True, exist_ok=True)
     predictions = load_current_labels(config).set_index("sample_id")
     omics, _ = load_brca_rdata(config)
     training = omics[settings["training_modality"]].loc[predictions.index]
@@ -1009,7 +740,7 @@ def run_external_validation(config: dict, directories: dict[str, Path]) -> dict:
             "selected_classifier": classifier_name,
         }
         save_json(output_dir / "summary.json", summary)
-        run_plot_subprocess("external", directories)
+
         return summary
     test = multivariate_logrank_test(
         survival["dfs_month"], survival["predicted_cluster"], survival["dfs_event"]
@@ -1027,7 +758,7 @@ def run_external_validation(config: dict, directories: dict[str, Path]) -> dict:
         "selected_classifier": classifier_name,
     }
     save_json(output_dir / "summary.json", summary)
-    run_plot_subprocess("external", directories)
+
     return summary
 
 

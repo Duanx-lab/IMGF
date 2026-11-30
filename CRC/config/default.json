@@ -13,7 +13,11 @@
       "coad.clin....status..": "fustat"
     }
   },
-  "modalities": ["mRNA", "Methylation", "miRNA"],
+  "modalities": [
+    "mRNA",
+    "Methylation",
+    "miRNA"
+  ],
   "top_variable_features": 2000,
   "scenario": "all_missing",
   "overlap_ratio": 0.7,

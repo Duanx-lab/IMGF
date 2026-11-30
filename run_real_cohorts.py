@@ -8,8 +8,6 @@ import sys
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from sync_real_cohort_pdfs import sync_cohort_pdfs  # noqa: E402
-
 
 COHORTS = ("BRCA", "CRC")
 STAGES = (
@@ -20,7 +18,6 @@ STAGES = (
     "classifiers",
     "external",
     "mutation",
-    "refresh-figures",
     "all",
 )
 
@@ -80,17 +77,13 @@ def downstream_stages(cohort: str, requested: str) -> list[str]:
             "classifiers": ["classifiers"],
             "external": ["external"],
             "mutation": ["mutation"],
-            "refresh-figures": ["pam50", "classifiers"],
         }
     else:
         mapping = {
-
-
             "downstream": ["reference", "classifiers"],
             "reference": ["reference"],
             "classifiers": ["classifiers"],
             "external": ["external"],
-            "refresh-figures": ["reference", "classifiers"],
         }
     if requested not in mapping:
         raise ValueError(f"Stage {requested!r} is not available for {cohort}")
@@ -145,14 +138,6 @@ def run_specialized_downstream(
         ]
         stream_command(command, log_path, append=not first, dry_run=dry_run)
         first = False
-    if not dry_run:
-        result = sync_cohort_pdfs(cohort, strict=False)
-        print(
-            f"[{cohort}] PDF delivery synchronized: "
-            f"{len(result['copied'])} copied, "
-            f"{len(result['missing'])} missing",
-            flush=True,
-        )
 
 
 def validate_overrides(args: argparse.Namespace) -> None:
@@ -173,7 +158,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=(
             "Unified BRCA/CRC entry point. The core stage runs integration, "
-            "DM, clustering, survival, pathway analysis, and standard figures."
+            "DM, clustering, survival, pathway analysis, and statistical summaries."
         )
     )
     parser.add_argument("--cohort", choices=["all", *COHORTS], default="all")
@@ -237,7 +222,6 @@ def main() -> None:
             "classifiers",
             "external",
             "mutation",
-            "refresh-figures",
             "all",
         }:
             public_stage = "downstream" if requested_stage == "all" else requested_stage

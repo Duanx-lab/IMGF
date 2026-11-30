@@ -215,7 +215,6 @@ def analyze_reference(predictions: pd.DataFrame, reference: pd.Series,
 
 def analyze_survival(predictions: pd.DataFrame, clinical: pd.DataFrame,
                      reference: pd.Series, config: dict, results_dir: Path):
-    from lifelines import KaplanMeierFitter
     from lifelines.statistics import logrank_test, multivariate_logrank_test
 
     settings = config["survival"]
@@ -272,7 +271,7 @@ def analyze_survival(predictions: pd.DataFrame, clinical: pd.DataFrame,
         "pairwise_bh_below_0.05": int((pairwise_frame.get("p_bh", pd.Series(dtype=float)) < 0.05).sum()),
     }
     save_json(results_dir / "survival_summary.json", summary)
-    return valid, summary, KaplanMeierFitter
+    return valid, summary
 
 
 def run_functional_heatmaps(expression: pd.DataFrame, predictions_path: Path,
@@ -298,18 +297,14 @@ def run_functional_heatmaps(expression: pd.DataFrame, predictions_path: Path,
     expression.to_csv(expression_path, sep="\t")
     output_dir = directories["results"] / "functional_heatmaps"
     output_dir.mkdir(parents=True, exist_ok=True)
-    figure_path = directories["figures"] / (
-        f"functional_pathway_heatmaps_k{int(config['clusters'])}.png"
-    )
     log_path = directories["logs"] / "functional_heatmaps.log"
 
     command = [
-        config["rscript"], "--vanilla", "src/functional_heatmaps.R",
+        config["rscript"], "--vanilla", "src/functional_analysis.R",
         str(expression_path.relative_to(PROJECT_ROOT)),
         str(predictions_path.relative_to(PROJECT_ROOT)),
         str(gene_sets),
         str(output_dir.relative_to(PROJECT_ROOT)),
-        str(figure_path.relative_to(PROJECT_ROOT)),
         str(int(config["seed"])),
         str(int(settings.get("threads", 1))),
         str(config["cohort"]),
@@ -335,58 +330,6 @@ def run_functional_heatmaps(expression: pd.DataFrame, predictions_path: Path,
     return status
 
 
-def run_standard_figures(cohort: str, config: dict, directories: dict[str, Path],
-                         fusion_dir: Path) -> dict:
-    """Render matplotlib/lifelines figures in a clean subprocess."""
-    status_path = directories["results"] / "standard_figures_status.json"
-    log_path = directories["logs"] / "standard_figures.log"
-    command = [
-        sys.executable, "-B", str(PROJECT_ROOT / "src" / "real_cohort_plot.py"),
-        "--cohort", cohort,
-        "--predictions", str(directories["results"] / "predictions.csv"),
-        "--coordinates", str(fusion_dir / "dm_embedding.csv"),
-        "--survival-table", str(directories["results"] / "survival_analysis_table.csv"),
-        "--survival-summary", str(directories["results"] / "survival_summary.json"),
-        "--figures-dir", str(directories["figures"]),
-        "--time-unit", str(config["survival"]["time_unit"]),
-    ]
-    if cohort == "BRCA":
-        command = [
-            config["rscript"], "--vanilla", "src/brca_formal_plot.R", "--task", "core",
-            "--results-dir", str(directories["results"].relative_to(PROJECT_ROOT)),
-            "--figures-dir", str(directories["figures"].relative_to(PROJECT_ROOT)),
-            "--coordinates", str((fusion_dir / "dm_embedding.csv").relative_to(PROJECT_ROOT)),
-        ]
-    start = time.perf_counter()
-    with log_path.open("w", encoding="utf-8") as log:
-        process = subprocess.run(
-            command, cwd=PROJECT_ROOT, stdout=log, stderr=subprocess.STDOUT
-        )
-    status = {
-        "status": "success" if process.returncode == 0 else "failed",
-        "return_code": int(process.returncode),
-        "seconds": time.perf_counter() - start,
-        "log": str(log_path),
-        "outputs": [
-            str(directories["figures"] / "unified_dm_embedding.png"),
-            str(directories["figures"] / "unified_dm_embedding.pdf"),
-            str(directories["figures"] / "kaplan_meier.png"),
-            str(directories["figures"] / "kaplan_meier.pdf"),
-        ],
-    }
-    if cohort == "BRCA":
-        status["backend"] = "R"
-        status["outputs"] = [str(directories["figures"] / name) for name in (
-            "unified_dm_embedding.pdf", "kaplan_meier.pdf", "umap_integrated.pdf")]
-    save_json(status_path, status)
-    if process.returncode:
-        raise RuntimeError(
-            f"Standard figure subprocess failed with code {process.returncode}; "
-            f"see {log_path}"
-        )
-    return status
-
-
 def write_report(cohort: str, config: dict, audit: dict, mask: pd.DataFrame,
                  metrics: dict, reports_dir: Path):
     modality_counts = ", ".join(
@@ -406,7 +349,7 @@ def write_report(cohort: str, config: dict, audit: dict, mask: pd.DataFrame,
 - Fusion: {config['iterations']} iterations, KNN={config['fusion_knn']}.
 - Diffusion Map: {config['dm_components']} dimensions for each modality-specific fused graph.
 - DM merge: similarity Procrustes alignment on shared patient IDs, followed by the mean for duplicate patients.
-- Final graph: a second `affs` call on the merged patient-by-DM matrix, retained for network visualization only.
+- Final graph: a second `affs` call on the merged patient-by-DM matrix, retained for cluster-number assessment.
 - Clustering input: the aligned and merged DM coordinate matrix, not the second `affs` graph.
 - Clusters: K={config['clusters']}, fixed before this run.
 - Random seed: {config['seed']}.
@@ -489,7 +432,7 @@ def cluster_existing_dm(
             "method": "kmeans",
             "input": "dm_embedding.csv",
             "clusters": cluster_number,
-            "second_affs_graph_use": "network visualization only",
+            "second_affs_graph_use": "cluster-number assessment",
             "upstream_artifacts_reused": True,
             "fixed_predictions_reused": bool(fixed_path),
         }
@@ -503,14 +446,13 @@ def run(config_path: str | Path, downstream_only: bool = False):
     os.chdir(PROJECT_ROOT)
     cohort_root = config_path.parent.parent
     directories = {name: cohort_root / name for name in
-                   ["data", "results", "figures", "logs", "reports", "tmp", "cache"]}
+                   ["data", "results", "logs", "reports", "tmp", "cache"]}
     for directory in directories.values():
         directory.mkdir(parents=True, exist_ok=True)
     os.environ.update({
         "TMP": str(directories["tmp"]),
         "TEMP": str(directories["tmp"]),
         "TMPDIR": str(directories["tmp"]),
-        "MPLCONFIGDIR": str(directories["cache"] / "matplotlib"),
         "PYTHONDONTWRITEBYTECODE": "1",
         "CUDA_VISIBLE_DEVICES": "",
         "OMP_NUM_THREADS": str(config.get("threads", 2)),
@@ -654,7 +596,7 @@ def run(config_path: str | Path, downstream_only: bool = False):
     coordinates = coordinates.loc[predictions["sample_id"]]
 
     reference_metrics = analyze_reference(predictions, reference, directories["results"])
-    survival_table, survival_metrics, _ = analyze_survival(
+    survival_table, survival_metrics = analyze_survival(
         predictions, clinical, reference, config, directories["results"]
     )
     functional_settings = config.get("functional_heatmaps", {})
@@ -670,7 +612,7 @@ def run(config_path: str | Path, downstream_only: bool = False):
     silhouette = float(silhouette_score(coordinates, labels))
     metrics = {
         "cohort": cohort,
-        "method": "refactored_imgf_per_modality_dm_kmeans_second_affs_visualization",
+        "method": "imgf_per_modality_dm_kmeans",
         "clusters": int(config["clusters"]),
         "dm_components": int(config["dm_components"]),
         "cluster_sizes": {str(key): int(value) for key, value in
@@ -700,21 +642,11 @@ def run(config_path: str | Path, downstream_only: bool = False):
     if not downstream_only:
         del selected, views, graphs
     gc.collect()
-    standard_figures = run_standard_figures(cohort, config, directories, fusion_dir)
-    metrics["standard_figures"] = standard_figures
     save_json(directories["results"] / "metrics.json", metrics)
     metrics["total_seconds"] = time.perf_counter() - start
     save_json(directories["results"] / "metrics.json", metrics)
     write_report(cohort, config, audit, mask, metrics, directories["reports"])
     save_json(directories["reports"] / "effective_config.json", config)
-    from sync_real_cohort_pdfs import sync_cohort_pdfs
-    sync_result = sync_cohort_pdfs(cohort, strict=False)
-    print(
-        f"[{cohort}] PDF delivery synchronized: "
-        f"{len(sync_result['copied'])} copied, "
-        f"{len(sync_result['missing'])} missing",
-        flush=True,
-    )
     print(f"[{cohort}] Completed in {metrics['total_seconds']:.1f} seconds", flush=True)
     return metrics
 

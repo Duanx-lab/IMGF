@@ -2,7 +2,6 @@
 from pathlib import Path
 import hashlib
 import json
-import os
 import random
 import subprocess
 import time
@@ -306,7 +305,7 @@ def dm_predict(graphs, output, config, n_clusters=None, modality_names=None):
         "method": "kmeans",
         "input": "dm_embedding.csv",
         "clusters": cluster_number,
-        "second_affs_graph_use": "network visualization only",
+        "second_affs_graph_use": "cluster-number assessment",
     }
     save_json(output / "dm_diagnostics.json", diagnostics)
     return ids, labels, {
@@ -351,12 +350,6 @@ def predict(method, datasets, input_dir, output, config):
         ids, pred, downstream_timing = dm_predict(graphs, output, config)
         timing.update(downstream_timing)
         save_json(Path(output) / "timing_components.json", timing)
-    elif method == "LegacyFusion":
-        from legacy_fusion import run_fusion_r
-        graphs, _ = run_fusion_r(datasets, iterations=config["iterations"])
-        for i, graph in enumerate(graphs, 1):
-            graph.to_csv(Path(output) / f"fused{i}.csv")
-        ids, pred, timing = dm_predict(graphs, output, config)
     elif method == "IntegrAO":
         import torch
         torch.manual_seed(config["seed"])
