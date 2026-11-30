@@ -2,7 +2,7 @@
 
 ## Paths
 
-The source export preserves executable statements and JSON values. Before running on another machine, set the R executable, R library and input paths.
+The source release contains the reviewed integration implementation and final analysis configurations. Before running on another machine, set the R executable, R library and input paths.
 
 ```bash
 python scripts/configure_paths.py --rscript /absolute/path/to/Rscript --r-library /absolute/path/to/R/library --input-map config/paths.example.json
@@ -11,6 +11,8 @@ python scripts/configure_paths.py --rscript /absolute/path/to/Rscript --r-librar
 This command prints proposed replacements. Add `--write` to apply them to this checkout. It changes only the specified path strings; it does not install packages, copy input data or run an analysis. Edit the example mapping to point to the actual input files. Keys are existing input basenames or directory suffixes, and values are replacement paths.
 
 The R reference source is required only by the original-source audit and equivalence test. The active fusion implementation is bundled as `src/code_integrao_fusion.R`.
+
+For the standalone formal figure renderer, set `IMGF_R_LIBRARY` when packages are installed outside R's default libraries.
 
 ## Existing-run settings
 
@@ -22,12 +24,12 @@ The `all` simulation stage includes historical comparisons and an original-sourc
 
 ## External classifier selection
 
-The checked-in settings are preserved:
+The final external-validation settings are:
 
 - BRCA: KNN, METABRIC, DFS.
-- CRC: XGBoost, GSE39582, OS.
+- CRC: SVM, GSE39582, OS.
 
-The collected CRC SVM survival figure was produced by a separate classifier-comparison run. Selecting SVM in the CRC default would change the analysis configuration and is not part of this cleanup.
+These defaults match the adopted formal external-validation results. The five-classifier comparison remains available as a separate command.
 
 ## Reproducibility
 

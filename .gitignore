@@ -29,6 +29,7 @@ Thumbs.db
 /experiments/
 /manuscript*/
 /pancancer_survival_comparison/
+/formal_survival_comparison/
 /external_classifier_survival_comparison/
 /BRCA/data/
 /BRCA/cache/

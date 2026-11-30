@@ -47,6 +47,14 @@ python -B run_real_cohorts.py --cohort BRCA --stage external
 python -B run_real_cohorts.py --cohort CRC --stage external
 ```
 
+The final six-cohort survival comparison has its own entry point:
+
+```bash
+python -B run_formal_survival_comparison.py --dry-run
+```
+
+It uses ACC, BRCA1, CRC, GBM, CGGA-LGG and HNSC at overlap ratios 0.4, 0.5, 0.6 and 0.7. See [formal comparison](docs/formal_survival_comparison.md) for input preparation, fixed K values and execution. The previous bar renderer is removed; the final figure uses dashed method lines in a two-by-two layout.
+
 Use `--dry-run` with `run_real_cohorts.py` to inspect commands without executing the analysis. Commands that reuse existing labels, figures or fused graphs require those local artifacts.
 
 ## Configuration
@@ -57,13 +65,15 @@ Use `--dry-run` with `run_real_cohorts.py` to inspect commands without executing
 | BRCA | 0.6 | 5 | 3 | 20 | 5 |
 | CRC | 0.7 | 4 | 3 | 20 | 5 |
 
-The exported defaults, model settings and figure typography are unchanged. BRCA's external default is KNN. The current CRC configuration selects XGBoost; the separate SVM results used in the collected figures do not change that configuration.
+The core integration settings and figure typography follow the reviewed implementation. External validation uses KNN for BRCA and SVM for CRC, matching the formal results.
 
 ## Repository
 
 ```text
 run_imgf.py                 Simulation entry point
 run_real_cohorts.py         BRCA/CRC entry point
+run_formal_survival_comparison.py  Final six-cohort comparison
+prepare_cgga_lgg.py         Official CGGA-LGG input preparation
 run_*.py                   Comparison and compatibility commands
 src/                       Python and R modules
 src/vendor/                Bundled IntegrAO source and license
@@ -76,6 +86,8 @@ docs/                      Inputs, entry points and configuration
 ```
 
 See [entry points](docs/entry_points.md) and [input files](docs/data.md). Patient data, generated results, caches, manuscripts and exploratory analysis directories are excluded.
+
+Raw P-value tables, historical audits, temporary scripts and experiment history are kept locally and are not included in this source release.
 
 ## Tests
 

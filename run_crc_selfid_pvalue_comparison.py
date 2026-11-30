@@ -1,4 +1,9 @@
-"""Update the survival comparison with proxy-ID CRC data."""
+"""Update the historical ten-cohort P-value table with proxy-ID CRC results.
+
+Only CRC is recomputed. The other nine cohorts are copied from the reviewed
+ten-cohort table. All outputs are written to a separate directory so the
+original comparison remains unchanged.
+"""
 from __future__ import annotations
 
 import argparse
@@ -203,8 +208,8 @@ def assemble_tables(crc_long: pd.DataFrame) -> Path:
         for column in crc_wide.columns
     ]
 
-
-
+    # Keep the reviewed nine-cohort values as their original CSV strings so a
+    # read/write cycle cannot change the last printed floating-point digit.
     base = pd.read_csv(BASE_TABLE, dtype=str, keep_default_na=False)
     if len(base) != 40 or (base["cohort"] == "CRC").sum() != len(METHODS):
         raise ValueError("The reviewed ten-cohort table has an unexpected structure")
@@ -230,30 +235,10 @@ def assemble_tables(crc_long: pd.DataFrame) -> Path:
     return output
 
 
-def plot_table(table: Path) -> None:
-    output_prefix = (
-        OUTPUT_ROOT / "figures" /
-        "method_comparison_logrank_bars_crc_self_id"
-    )
-
-
-
-    table_argument = str(table.resolve().relative_to(ROOT.resolve()))
-    output_argument = str(output_prefix.resolve().relative_to(ROOT.resolve()))
-    command = [
-        "D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe", "--vanilla",
-        "src/plot_pancancer_pvalue_comparison.R",
-        table_argument, output_argument,
-    ]
-    completed = subprocess.run(command, cwd=ROOT, check=False)
-    if completed.returncode:
-        raise subprocess.CalledProcessError(completed.returncode, command)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--stage", choices=("all", "prepare", "run", "plot"), default="all"
+        "--stage", choices=("all", "prepare", "run"), default="all"
     )
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
@@ -269,11 +254,6 @@ def main() -> None:
         crc_long = run_crc_methods(prepared, force=args.force)
         table = assemble_tables(crc_long)
         print(f"Updated comparison table: {table}", flush=True)
-    if args.stage in {"all", "plot"}:
-        if not table.is_file():
-            raise FileNotFoundError(f"Run --stage run before plotting: {table}")
-        plot_table(table)
-        print(f"Figure directory: {OUTPUT_ROOT / 'figures'}", flush=True)
 
 
 if __name__ == "__main__":

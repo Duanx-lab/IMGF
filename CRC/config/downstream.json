@@ -29,7 +29,7 @@
     "knn_neighbors": 5
   },
   "external_validation": {
-    "selected_classifier": "XGBoost",
+    "selected_classifier": "SVM",
     "external_feature_set": "mRNA",
     "rdata": "D:/integrAO/vs/CRC_GSE39582.raw.RData",
     "top_variable_features": 2000,
