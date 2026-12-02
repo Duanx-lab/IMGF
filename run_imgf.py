@@ -15,15 +15,14 @@ if __name__ == "__main__" and os.environ.get("PYTHONHASHSEED") != "42":
 
 ROOT = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "src/vendor")]
+sys.path.insert(0, str(ROOT / "src"))
 os.chdir(ROOT)
 for name, directory in {"TMP": "tmp", "TEMP": "tmp", "TMPDIR": "tmp",
-                        "NUMBA_CACHE_DIR": "cache/numba", "TORCH_HOME": "cache/torch"}.items():
+                        "NUMBA_CACHE_DIR": "cache/numba"}.items():
     target = ROOT / directory
     target.mkdir(parents=True, exist_ok=True)
     os.environ[name] = str(target)
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
-os.environ["CUDA_VISIBLE_DEVICES"] = ""
 os.environ["PYTHONHASHSEED"] = "42"
 os.environ["PYTHONIOENCODING"] = "utf-8"
 os.environ["LC_ALL"] = "English_United States.utf8"
@@ -111,7 +110,7 @@ def run_suite(data_dir, suite, config, smoke=False):
         raise ValueError("Configured cluster count does not match the simulated data")
     source_files = [ROOT / "src" / name for name in
                     ("pipeline.py", "baselines_local.py", "code_integrao_fusion.R")]
-    source_files += sorted((ROOT / "src/vendor").rglob("*.py")) + [ROOT / "run_imgf.py"]
+    source_files.append(ROOT / "run_imgf.py")
     data_files = [Path(data_dir)/f for f in ["omics1.txt", "omics2.txt", "omics3.txt", "clusters.txt"]]
     base_key = fingerprint(config, source_files + data_files)
     cases = [(s, r) for s in config["scenarios"] for r in config["ratios"]]

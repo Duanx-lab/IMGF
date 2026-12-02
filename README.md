@@ -12,13 +12,13 @@ Use Python 3.10 and R 4.3. Install the R packages listed in `R-packages.txt`, an
 python -m pip install -r requirements-baselines.txt
 ```
 
-Set the Rscript executable and local input paths in the JSON configuration files. Data must already be present locally; the programs do not download data. IntegrAO is bundled under its MIT license. NEMO and MSNE use local implementations; see `THIRD_PARTY_NOTICES.md`.
+Set the Rscript executable and local input paths in the JSON configuration files. Data must already be present locally; the programs do not download data. The comparison code includes IMGF and local NEMO/MSNE implementations; see `THIRD_PARTY_NOTICES.md`.
 
 ## Three main entry points
 
 | File | Computation |
 | --- | --- |
-| `run_imgf.py` | Generate the simulation, construct missingness scenarios, run four methods and calculate NMI/ARI. |
+| `run_imgf.py` | Generate the simulation, construct missingness scenarios, run IMGF, NEMO and MSNE, and calculate NMI/ARI. |
 | `run_real_cohorts.py` | Run formal BRCA/CRC integration, clustering, survival statistics, pathway enrichment, reference-subtype association, classifier evaluation and external prediction. |
 | `run_formal_survival_comparison.py` | Prepare local inputs and calculate the formal six-cohort log-rank P-value comparison. |
 
@@ -67,7 +67,7 @@ python -B run_formal_survival_comparison.py --stage prepare --data-dir D:/Mysoft
 python -B run_formal_survival_comparison.py --stage pvalues
 ```
 
-Prepared inputs use `formal_survival_comparison/prepared/<cohort>/`. K is fixed before survival evaluation: ACC=8, BRCA1=5, CRC=4, GBM=6, CGGA_LGG=5 and HNSC=6. Four methods are evaluated at overlap ratios 0.4, 0.5, 0.6 and 0.7, producing 96 nominal global log-rank P values. Methods share a missingness mask within each cohort and ratio. These are single-seed analyses.
+Prepared inputs use `formal_survival_comparison/prepared/<cohort>/`. K is fixed before survival evaluation: ACC=8, BRCA1=5, CRC=4, GBM=6, CGGA_LGG=5 and HNSC=6. IMGF, NEMO and MSNE are evaluated at overlap ratios 0.4, 0.5, 0.6 and 0.7, producing 72 nominal global log-rank P values. Methods share a missingness mask within each cohort and ratio. These are single-seed analyses.
 
 Use `--stage assemble` to rebuild long/wide tables from completed tasks. `--dry-run` describes the protocol without running models. If inputs, code or settings change, use a new `--output-root` to avoid mixing cached computations.
 
@@ -84,6 +84,6 @@ Use `--stage assemble` to rebuild long/wide tables from completed tasks. `--dry-
 | `src/survival_comparison.py` | Local input preparation, shared masks and isolated six-cohort workers. |
 | `src/es_num_graph.R` | Supplied rotation-cost K estimator. |
 | `src/select_k_from_union_graph.R` | Numeric K scores and local-minimum suggestions from the final affinity matrix. |
-| `src/baselines_local.py`, `src/vendor/integrao/` | Comparator implementations. |
+| `src/baselines_local.py` | Local NEMO and MSNE comparator implementations. |
 
 Shared defaults: fifth non-self neighbor affinity scale, fusion KNN=20, five fusion iterations, three DM dimensions and K-means with 50 initializations. K-means uses unified DM coordinates; the second-affinity graph supports K assessment.

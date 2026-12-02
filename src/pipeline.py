@@ -7,7 +7,7 @@ import subprocess
 import time
 import numpy as np
 import pandas as pd
-from sklearn.cluster import KMeans, spectral_clustering
+from sklearn.cluster import KMeans
 from sklearn.metrics import normalized_mutual_info_score, adjusted_rand_score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -350,23 +350,6 @@ def predict(method, datasets, input_dir, output, config):
         ids, pred, downstream_timing = dm_predict(graphs, output, config)
         timing.update(downstream_timing)
         save_json(Path(output) / "timing_components.json", timing)
-    elif method == "IntegrAO":
-        import torch
-        torch.manual_seed(config["seed"])
-        torch.set_num_threads(config["threads"])
-        from integrao.integrater import integrao_integrater
-        model = integrao_integrater(datasets, neighbor_size=20, embedding_dims=64,
-                    fusing_iteration=30, normalization_factor=1.0,
-                    alighment_epochs=config["integrao_epochs"], beta=1.0, mu=0.5,
-                    random_state=config["seed"])
-        model.network_diffusion()
-        embedding, similarity, _ = model.unsupervised_alignment()
-        if not np.isfinite(embedding.values).all():
-            raise ValueError("Nonfinite IntegrAO embedding")
-        embedding.to_csv(Path(output) / "embedding.csv")
-        pred = spectral_clustering(similarity, n_clusters=config["simulation"]["clusters"],
-                                  assign_labels="kmeans", random_state=config["seed"])
-        ids, timing = list(embedding.index), {}
     else:
         from baselines_local import nemo_predict, msne_predict
         if method == "NEMO":

@@ -13,14 +13,14 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 COHORTS = ("ACC", "BRCA1", "CRC", "GBM", "CGGA_LGG", "HNSC")
-METHODS = ("IMGF", "IntegrAO", "MSNE", "NEMO")
+METHODS = ("IMGF", "MSNE", "NEMO")
 RATIOS = (0.4, 0.5, 0.6, 0.7)
 
 
 def load_config(path: Path) -> dict:
     config = json.loads(path.read_text(encoding="utf-8"))
     if tuple(config["cohorts"]) != COHORTS or tuple(config["methods"]) != METHODS or tuple(config["ratios"]) != RATIOS:
-        raise ValueError("The formal protocol requires the adopted six cohorts, four methods and four overlap ratios.")
+        raise ValueError("The comparison requires the adopted six cohorts, three methods and four overlap ratios.")
     if config["selected_k"] != dict(zip(COHORTS, (8, 5, 4, 6, 5, 6))):
         raise ValueError("Formal K values differ from the reviewed protocol.")
     return config
@@ -30,7 +30,7 @@ def assemble(rows: list[dict], config: dict) -> tuple[pd.DataFrame, pd.DataFrame
     data = pd.DataFrame(rows)
     expected = {(cohort, ratio, method) for cohort in COHORTS for ratio in RATIOS for method in METHODS}
     if len(data) != len(expected) or set(zip(data.cohort, data.overlap_ratio, data.method)) != expected:
-        raise ValueError("All 96 unique cohort/overlap/method results are required.")
+        raise ValueError(f"All {len(expected)} unique cohort/overlap/method results are required.")
     p = pd.to_numeric(data.global_logrank_p, errors="raise")
     if not p.map(lambda value: math.isfinite(value) and 0 < value <= 1).all():
         raise ValueError("Every log-rank P value must be finite and in (0,1].")
@@ -39,7 +39,7 @@ def assemble(rows: list[dict], config: dict) -> tuple[pd.DataFrame, pd.DataFrame
     data["neg_log10_p"] = p.map(lambda value: -math.log10(value))
     wide = data.pivot(index=["cohort", "selected_k", "method"], columns="overlap_ratio", values="global_logrank_p").reset_index()
     wide.columns = [f"p_overlap_{column:.1f}" if isinstance(column, (int, float)) else column for column in wide.columns]
-    order = {(cohort, method): i * 4 + j for i, cohort in enumerate(COHORTS) for j, method in enumerate(METHODS)}
+    order = {(cohort, method): i * len(METHODS) + j for i, cohort in enumerate(COHORTS) for j, method in enumerate(METHODS)}
     wide = wide.iloc[sorted(range(len(wide)), key=lambda i: order[(wide.iloc[i].cohort, wide.iloc[i].method)])]
     return data, wide
 
@@ -66,13 +66,13 @@ def main() -> None:
         prepared.update({name: (ROOT / path).resolve() for name, path in overrides.items()})
     if args.dry_run:
         print(json.dumps({"cohorts": COHORTS, "selected_k": config["selected_k"], "ratios": RATIOS,
-                          "methods": METHODS, "tasks": 96, "prepared": {n: str(p) for n, p in prepared.items()},
+                          "methods": METHODS, "tasks": len(COHORTS) * len(RATIOS) * len(METHODS), "prepared": {n: str(p) for n, p in prepared.items()},
                           "stage": args.stage, "model_fitting": False}, indent=2))
         return
     sys.path.insert(0, str(ROOT / "src"))
     import survival_comparison as benchmark
     settings = benchmark.build_parser().parse_args([])
-    for name in ("seed", "iterations", "fusion_knn", "dm_components", "kmeans_n_init", "integrao_epochs", "threads"):
+    for name in ("seed", "iterations", "fusion_knn", "dm_components", "kmeans_n_init", "threads"):
         setattr(settings, name, config[name])
     settings.rscript = args.rscript.resolve()
     for name, value in config["msne"].items():

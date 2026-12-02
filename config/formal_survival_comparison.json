@@ -9,7 +9,6 @@
   ],
   "methods": [
     "IMGF",
-    "IntegrAO",
     "MSNE",
     "NEMO"
   ],
@@ -48,7 +47,6 @@
   "fusion_knn": 20,
   "dm_components": 3,
   "kmeans_n_init": 50,
-  "integrao_epochs": 1000,
   "threads": 2,
   "msne": {
     "k": 20,

@@ -11,15 +11,14 @@ import time
 
 for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(name, "2")
-os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "src/vendor")]
+sys.path.insert(0, str(ROOT / "src"))
 from pipeline import predict
 
-METHODS = ("IMGF", "IntegrAO", "MSNE", "NEMO")
+METHODS = ("IMGF", "MSNE", "NEMO")
 MODALITIES = ("mRNA", "Methylation", "miRNA")
 
 
@@ -173,7 +172,6 @@ def method_config(args: argparse.Namespace, clusters: int) -> dict:
         "kmeans_n_init": args.kmeans_n_init,
         "output_profile": "detailed",
         "threads": args.threads,
-        "integrao_epochs": args.integrao_epochs,
         "simulation": {"clusters": clusters},
         "msne": {
             "k": args.msne_k,
@@ -244,7 +242,6 @@ def worker_command_base(args: argparse.Namespace) -> list[str]:
         "--fusion-knn", str(args.fusion_knn),
         "--dm-components", str(args.dm_components),
         "--kmeans-n-init", str(args.kmeans_n_init),
-        "--integrao-epochs", str(args.integrao_epochs),
         "--threads", str(args.threads),
         "--msne-k", str(args.msne_k),
         "--msne-num-walks", str(args.msne_num_walks),
@@ -259,7 +256,6 @@ def run_isolated(command: list[str], log_path: Path, threads: int) -> int:
     environment = os.environ.copy()
     for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
         environment[variable] = str(threads)
-    environment["CUDA_VISIBLE_DEVICES"] = ""
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     with log_path.open("w", encoding="utf-8") as log:
         completed = subprocess.run(
@@ -289,7 +285,7 @@ def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rscript", type=Path, default=Path("D:/Mysoftware/R/R-4.3.1/bin/Rscript.exe"))
     for name, default in {"seed": 42, "iterations": 5, "fusion-knn": 20, "dm-components": 3,
-                          "kmeans-n-init": 50, "integrao-epochs": 1000, "threads": 2,
+                          "kmeans-n-init": 50, "threads": 2,
                           "msne-k": 20, "msne-num-walks": 40, "msne-walk-length": 18,
                           "msne-embed-size": 60, "msne-window-size": 10}.items():
         parser.add_argument("--" + name, type=int, default=default)

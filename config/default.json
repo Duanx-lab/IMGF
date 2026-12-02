@@ -50,11 +50,9 @@
   ],
   "methods": [
     "IMGF",
-    "IntegrAO",
     "NEMO",
     "MSNE"
   ],
-  "integrao_epochs": 1000,
   "threads": 2,
   "msne": {
     "k": 20,
